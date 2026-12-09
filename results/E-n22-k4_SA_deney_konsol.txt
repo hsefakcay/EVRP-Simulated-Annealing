@@ -1,0 +1,53 @@
+E-n22-k4: 21 müşteri, 8 istasyon, UB = 384,68
+yöntem                       seed    en iyi   gap %   süre
+SA (swap)                       1    388,26    0.93    4,4
+SA (swap)                       2    386,89    0.57    4,1
+SA (swap)                       3    392,36    2.00    4,1
+SA (swap)                       4    392,54    2.04    4,1
+SA (swap)                       5    390,30    1.46    4,1
+SA (swap)                       6    384,68    0.00    4,1
+SA (swap)                       7    392,36    2.00    4,1
+SA (swap)                       8    384,68    0.00    4,2
+SA (swap)                       9    384,68    0.00    4,2
+SA (swap)                      10    394,95    2.67    4,1
+SA (insertion)                  1    384,68    0.00    4,1
+SA (insertion)                  2    384,68    0.00    4,1
+SA (insertion)                  3    384,68    0.00    4,1
+SA (insertion)                  4    390,30    1.46    4,1
+SA (insertion)                  5    401,25    4.31    4,1
+SA (insertion)                  6    385,39    0.18    4,1
+SA (insertion)                  7    392,36    2.00    4,2
+SA (insertion)                  8    392,36    2.00    4,2
+SA (insertion)                  9    390,30    1.46    4,1
+SA (insertion)                 10    394,95    2.67    4,2
+SA (inversion)                  1    384,68    0.00    4,2
+SA (inversion)                  2    386,19    0.39    4,3
+SA (inversion)                  3    384,68    0.00    4,3
+SA (inversion)                  4    384,68    0.00    4,2
+SA (inversion)                  5    384,68    0.00    4,3
+SA (inversion)                  6    384,68    0.00    4,3
+SA (inversion)                  7    384,68    0.00    4,3
+SA (inversion)                  8    384,68    0.00    4,2
+SA (inversion)                  9    384,68    0.00    4,2
+SA (inversion)                 10    384,68    0.00    4,3
+Hill climbing (inversion, T0≈0)    1    404,01    5.03    4,1
+Hill climbing (inversion, T0≈0)    2    390,70    1.57    4,2
+Hill climbing (inversion, T0≈0)    3    400,41    4.09    4,2
+Hill climbing (inversion, T0≈0)    4    390,70    1.57    4,2
+Hill climbing (inversion, T0≈0)    5    409,31    6.40    4,4
+Hill climbing (inversion, T0≈0)    6    392,90    2.14    4,2
+Hill climbing (inversion, T0≈0)    7    401,09    4.27    4,1
+Hill climbing (inversion, T0≈0)    8    385,39    0.18    4,2
+Hill climbing (inversion, T0≈0)    9    390,30    1.46    4,3
+Hill climbing (inversion, T0≈0)   10    390,30    1.46    4,1
+Rastgele arama                  1    556,72   44.72    4,8
+Rastgele arama                  2    559,12   45.35    4,7
+Rastgele arama                  3    545,83   41.89    4,8
+Rastgele arama                  4    557,18   44.84    4,7
+Rastgele arama                  5    556,53   44.67    4,7
+Rastgele arama                  6    563,18   46.40    4,7
+Rastgele arama                  7    557,71   44.98    4,7
+Rastgele arama                  8    569,80   48.12    4,7
+Rastgele arama                  9    554,93   44.26    4,7
+Rastgele arama                 10    558,04   45.07    4,7
+En iyi: 384,68 (inversion, seed 1). Rapor: results/E-n22-k4_SA_deney_raporu.html
