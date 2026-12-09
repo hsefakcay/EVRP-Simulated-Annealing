@@ -408,7 +408,7 @@ GitHub HTML dosyalarını görüntülemez; aşağıdakileri indirip tarayıcıda
 **Gereksinim:** [.NET SDK](https://dotnet.microsoft.com/download). Proje `net11.0` hedefliyor; başka bir sürüm kullanılacaksa [`EvrpSolver.csproj`](EvrpSolver/EvrpSolver.csproj) içindeki `TargetFramework` değiştirilebilir (ör. `net8.0`).
 
 ```bash
-git clone https://github.com/SefaConnectinno/EVRP-Simulated-Annealing.git
+git clone https://github.com/hsefakcay/EVRP-Simulated-Annealing.git
 cd EVRP-Simulated-Annealing/EvrpSolver
 ```
 
