@@ -1,0 +1,83 @@
+E-n22-k4: 21 müşteri, 8 istasyon, 4 araç, UB = 384,68
+yöntem                         seed    en iyi   gap % uygun   süre
+SA (swap)                         1    394,95    2.67  evet    0,3
+SA (swap)                         2    385,39    0.18  evet    0,1
+SA (swap)                         3    415,71    8.07  evet    0,1
+SA (swap)                         4    404,69    5.20  evet    0,1
+SA (swap)                         5    393,62    2.32  evet    0,1
+SA (swap)                         6    448,48   16.59  evet    0,1
+SA (swap)                         7    395,86    2.91  evet    0,1
+SA (swap)                         8    393,62    2.32  evet    0,1
+SA (swap)                         9    384,68    0.00  evet    0,1
+SA (swap)                        10    403,27    4.83  evet    0,1
+SA (swap)                        11    400,51    4.12  evet    0,1
+SA (swap)                        12    384,68    0.00  evet    0,1
+SA (swap)                        13    395,76    2.88  evet    0,1
+SA (swap)                        14    403,63    4.93  evet    0,1
+SA (swap)                        15    399,87    3.95  evet    0,1
+SA (swap)                        16    384,68    0.00  evet    0,1
+SA (swap)                        17    396,58    3.09  evet    0,1
+SA (swap)                        18    386,19    0.39  evet    0,1
+SA (swap)                        19    400,71    4.17  evet    0,1
+SA (swap)                        20    394,62    2.59  evet    0,1
+SA (insertion)                    1    408,14    6.10  evet    0,1
+SA (insertion)                    2    404,26    5.09  evet    0,1
+SA (insertion)                    3    473,18   23.01  evet    0,1
+SA (insertion)                    4    394,11    2.45  evet    0,1
+SA (insertion)                    5    396,39    3.04 HAYIR    0,1
+SA (insertion)                    6    398,22    3.52  evet    0,1
+SA (insertion)                    7    406,68    5.72  evet    0,1
+SA (insertion)                    8    421,71    9.63  evet    0,1
+SA (insertion)                    9    432,32   12.38  evet    0,1
+SA (insertion)                   10    430,00   11.78  evet    0,1
+SA (insertion)                   11    401,77    4.44  evet    0,1
+SA (insertion)                   12    400,18    4.03  evet    0,1
+SA (insertion)                   13    421,69    9.62  evet    0,1
+SA (insertion)                   14    438,90   14.09  evet    0,1
+SA (insertion)                   15    392,36    2.00  evet    0,1
+SA (insertion)                   16    419,83    9.14  evet    0,1
+SA (insertion)                   17    430,41   11.89  evet    0,1
+SA (insertion)                   18    416,09    8.17  evet    0,1
+SA (insertion)                   19    431,44   12.16  evet    0,1
+SA (insertion)                   20    401,77    4.44  evet    0,1
+SA (inversion)                    1    384,68    0.00  evet    0,1
+SA (inversion)                    2    399,48    3.85  evet    0,1
+SA (inversion)                    3    392,90    2.14  evet    0,2
+SA (inversion)                    4    403,88    4.99  evet    0,1
+SA (inversion)                    5    385,39    0.18  evet    0,1
+SA (inversion)                    6    390,30    1.46  evet    0,1
+SA (inversion)                    7    384,68    0.00  evet    0,1
+SA (inversion)                    8    384,68    0.00  evet    0,1
+SA (inversion)                    9    392,92    2.14  evet    0,1
+SA (inversion)                   10    384,68    0.00  evet    0,1
+SA (inversion)                   11    401,43    4.35  evet    0,1
+SA (inversion)                   12    385,39    0.18  evet    0,1
+SA (inversion)                   13    384,68    0.00  evet    0,1
+SA (inversion)                   14    410,44    6.70  evet    0,1
+SA (inversion)                   15    384,68    0.00  evet    0,1
+SA (inversion)                   16    384,68    0.00  evet    0,1
+SA (inversion)                   17    392,90    2.14  evet    0,1
+SA (inversion)                   18    384,68    0.00  evet    0,1
+SA (inversion)                   19    398,83    3.68  evet    0,1
+SA (inversion)                   20    384,68    0.00  evet    0,1
+Hill climbing (inversion, T0≈0)    1    676,61   75.89 HAYIR    0,1
+Hill climbing (inversion, T0≈0)    2    819,14  112.94 HAYIR    0,1
+Hill climbing (inversion, T0≈0)    3    597,39   55.30 HAYIR    0,1
+Hill climbing (inversion, T0≈0)    4    661,56   71.98 HAYIR    0,1
+Hill climbing (inversion, T0≈0)    5    589,57   53.26  evet    0,1
+Hill climbing (inversion, T0≈0)    6    578,66   50.43 HAYIR    0,1
+Hill climbing (inversion, T0≈0)    7    534,14   38.85 HAYIR    0,1
+Hill climbing (inversion, T0≈0)    8    819,90  113.14 HAYIR    0,1
+Hill climbing (inversion, T0≈0)    9    505,73   31.47 HAYIR    0,1
+Hill climbing (inversion, T0≈0)   10    434,72   13.01 HAYIR    0,1
+Hill climbing (inversion, T0≈0)   11    534,58   38.97  evet    0,1
+Hill climbing (inversion, T0≈0)   12    623,34   62.04 HAYIR    0,1
+Hill climbing (inversion, T0≈0)   13    615,81   60.08 HAYIR    0,1
+Hill climbing (inversion, T0≈0)   14    666,01   73.13 HAYIR    0,1
+Hill climbing (inversion, T0≈0)   15    692,12   79.92  evet    0,1
+Hill climbing (inversion, T0≈0)   16    630,13   63.81 HAYIR    0,1
+Hill climbing (inversion, T0≈0)   17    585,32   52.16 HAYIR    0,1
+Hill climbing (inversion, T0≈0)   18    631,39   64.14  evet    0,1
+Hill climbing (inversion, T0≈0)   19    764,78   98.81 HAYIR    0,1
+Hill climbing (inversion, T0≈0)   20    723,43   88.06 HAYIR    0,1
+En iyi: 384,68 (inversion, seed 10). Rapor: results/E-n22-k4_SA_deney_raporu.html

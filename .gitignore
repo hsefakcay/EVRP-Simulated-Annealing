@@ -1,0 +1,18 @@
+# .NET derleme çıktıları
+bin/
+obj/
+*.user
+.vs/
+.vscode/
+.idea/
+
+# macOS
+.DS_Store
+
+# Üçüncü taraf / ders materyali (repoda yayınlanmıyor, README'de kaynak olarak verildi)
+TSP_SA1/
+SampleCodeEVRP/
+*.pdf
+
+# Yerel asistan notları
+CLAUDE.md
