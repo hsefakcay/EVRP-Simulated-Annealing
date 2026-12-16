@@ -2,11 +2,9 @@
 
 **Elektrikli Kapasiteli Araç Rotalama Problemi (E-CVRP)** için C# ile yazılmış bir **Simulated Annealing (SA)** uygulaması.
 
-Proje, *FBBM 520 Applied Metaheuristics* dersi (Atatürk Üniversitesi) kapsamında hazırlandı. Temel tasarım ilkeleri:
-
 > **Bütün kararları SA veriyor:** müşteri sırası, hangi müşterinin hangi araçta olduğu ve hangi istasyona ne zaman uğranacağı. Bunların hepsi çözümün parçası ve hepsi rastgele komşu hamleler + Metropolis kuralıyla değişiyor.
 >
-> **SA motoru problemden bağımsız** ve derste TSP için yazılan SA koduyla **satır satır aynı**. Değerlendirme fonksiyonu, TSP'deki `EvaluateATour` gibi sadece mesafeyi topluyor ve kısıt ihlallerine ceza ekliyor; hiçbir karar vermiyor.
+> **SA motoru problemden bağımsız** Değerlendirme fonksiyonu, TSP'deki `EvaluateATour` gibi sadece mesafeyi topluyor ve kısıt ihlallerine ceza ekliyor; hiçbir karar vermiyor.
 
 | E-n22-k4 sonucu (20 koşu, seed 1–20) | |
 |---|---|
@@ -39,7 +37,7 @@ Proje, *FBBM 520 Applied Metaheuristics* dersi (Atatürk Üniversitesi) kapsamı
 
 ## 1. Problem: E-CVRP
 
-Bir depodan çıkan **elektrikli araç** filosu, talepleri bilinen müşterilere hizmet verir. Araçların hem **yük kapasitesi** hem de **batarya kapasitesi** sınırlı. Batarya bitmeden **şarj istasyonlarına** uğramak gerekir. Amaç **toplam yol mesafesini** en aza indirmek (tek amaçlı optimizasyon).
+Bir depodan çıkan **elektrikli araç** filosu, talepleri bilinen müşterilere hizmet verir. Araçların hem **yük kapasitesi** hem de **batarya kapasitesi** sınırlı. Batarya bitmeden **şarj istasyonlarına** uğramak gerekir. Amaç **toplam yol mesafesini** en aza indirmek (single-objective).
 
 ### Kısıtlar
 | Kısıt | Açıklama |
@@ -296,7 +294,7 @@ while (temperature > p.Epsilon)
 }
 ```
 
-*(Kaynak dosyada bunlara ek olarak sadece istatistik için sayaç satırları var; her sıcaklıkta kötü hamle ve kabul edilen kötü hamle sayısını tutuyorlar ve hiçbir kararı etkilemiyorlar. Her satırın yanında C++ karşılığı yorum olarak yazılı.)*
+*(Kaynak dosyada bunlara ek olarak sadece istatistik için sayaç satırları var; her sıcaklıkta kötü hamle ve kabul edilen kötü hamle sayısını tutuyorlar ve hiçbir kararı etkilemiyorlar.)*
 
 ### Derste yazılan TSP koduyla karşılaştırma
 
@@ -317,8 +315,6 @@ Ders örneği `TSP_SA1/TSP.cpp` içindeki `FindTheBestTourUsingSAWithInversionOp
 1. **Çözüm ve hamleler.** Çözümde sıranın yanında araç ayırıcıları ve istasyon kutuları var; bu yüzden sıra hamlelerine bir de istasyon kutusu hamlesi eklendi.
 2. **Maliyet.** Mesafe + kısıt ihlali cezası; `double` (bu benchmark'ta mesafeler yuvarlanmıyor).
 3. **Erken durma yok.** 384.68 bilinen en iyi değer, kanıtlanmış optimum değil.
-
-**Neden V2 (Δ-değerlendirme) değil?** Değerlendirme O(n) ve çok hızlı (koşu başına ~0.1 sn). Ayrıca batarya bir yaydan sonrakilere taşındığı için bir değişikliğin etkisi rotanın geri kalanına yayılıyor; Δ yerel değil. Bu yüzden her komşu baştan değerlendiriliyor (V1 yapısı).
 
 ### Parametreler ve nasıl belirlendikleri
 
@@ -422,7 +418,6 @@ Gri: mevcut çözüm (f = mesafe + ceza). Mavi: en iyi çözüm. Yeşil: UB = 38
 Bu çözümdeki her şey SA'nın kararı: müşterilerin sırası, araçlara dağılımı (ayırıcıların yeri) ve üç istasyon (12'den sonra S27, 3'ten sonra S25, 10'dan sonra S29).
 
 ### Sunum ve rapor dosyaları
-GitHub HTML dosyalarını görüntülemez; aşağıdakileri indirip tarayıcıda açın:
 
 | Dosya | İçerik |
 |---|---|
@@ -509,18 +504,6 @@ dotnet run -c Release -- tune E-n22-k4 --runs 20 --lambdas 100,300,1000,3000
 
 **Sınırlar:**
 - 384.68 kanıtlanmış optimum değil, bilinen en iyi değer (UB).
-- Bir müşteriden sonra en fazla bir istasyona uğranabiliyor ve depodan çıkıp ilk müşteriden önce istasyona uğranamıyor. E-n22-k4'te buna gerek yok (bütün müşteriler depoya menzil içinde); daha büyük örneklerde temsil genişletilebilir.
-- Araç sayısı dosyadaki `VEHICLES` değerine sabit.
-- Koşu başına değerlendirme (~827 bin) yarışma bütçesinin (750 bin) biraz üstünde.
-- Şimdilik yalnızca E-n22-k4 ayrıntılı deneylendi.
-
-**Yol haritası:**
-- [x] Okuyucu, mesafe matrisi, bağımsız uygunluk kontrolcüsü
-- [x] Çözüm temsili (sıra + ayırıcılar + istasyon kutuları), cezalı maliyet
-- [x] SA motoru, sıra ve istasyon hamleleri, kabul oranı kaydı, hill climbing kontrolü, parametre ayarı
-- [ ] Genetic Algorithm (GA): aynı `IProblem` altyapısı
-- [ ] Group 1 deneyleri: en iyi, ortalama, std, UB'ye göre gap %
-- [ ] (opsiyonel) Tabu Search, Ant Colony Optimization
 
 ---
 
