@@ -11,6 +11,7 @@ using EvrpSolver.Visualization;
 //   dotnet run -c Release -- experiment [örnek] [--runs 10] [--ops swap,insertion,inversion]
 //   dotnet run -c Release -- tune       [örnek] [--lambdas 100,1000] [--lmuls 10,20] [--pstations 0.3,0.5] [--runs 5]
 //   dotnet run -c Release -- test       [örnek]
+//   dotnet run -c Release -- ornek      E-n22-k4 [--swap 13,15]   (çözüm dizisi + iki müşterinin yerini değiştirme)
 // Ortak ayarlar:
 //   --lambda 1000     ceza katsayısı λ (f = mesafe + λ·(batarya açığı/Q + kapasite aşımı/C))
 //   --pstation 0.5    bir adımın istasyon kutusu hamlesi olma olasılığı (gerisi sıra hamlesi)
@@ -158,8 +159,45 @@ switch (command)
         break;
     }
 
+    case "ornek":
+    {
+        // Canlı gösterim: çözüm bilgisayarda TEK bir int[] dizisi. İki müşterinin yerini değiştir (swap hamlesi)
+        // ve SA'nın yaptığı gibi yeni çözümü değerlendir. Varsayılan: E-n22-k4'ün en iyi çözümünde 13 ↔ 15.
+        if (inst.Name != "E-n22-k4") { Console.WriteLine("ornek komutu E-n22-k4 için yazıldı."); break; }
+        var problem = new EvrpProblem(inst, lambda);
+        int[] s = EvaluationTests.Encode(problem,
+            new[] { new[] { 13, 11, 4, 3, 6, 8 }, new[] { 17, 20, 18, 15, 12 }, new[] { 14, 21, 19, 16 }, new[] { 10, 1, 2, 5, 7, 9 } },
+            new Dictionary<int, int> { [3] = 25, [15] = 27, [10] = 29 });   // SA'nın seed 1 koşusunda bulduğu çözüm
+        int[] pair = Opt("swap", "13,15").Split(',').Select(int.Parse).ToArray();
+
+        Console.WriteLine("\n=== 1) Çözüm bilgisayarda TEK bir int[] dizisi (uzunluk " + problem.Size + ") ===");
+        PrintSolution(problem, s, null);
+        double before = problem.Evaluate(s);
+        PrintEvaluation(problem, s);
+
+        // swap: iki müşterinin sıradaki konumlarını bul ve yer değiştir (SwapOperator'ın yaptığının aynısı)
+        int pa = Array.IndexOf(s, Array.IndexOf(inst.Customers, pair[0]));
+        int pb = Array.IndexOf(s, Array.IndexOf(inst.Customers, pair[1]));
+        int[] t = (int[])s.Clone();
+        (t[pa], t[pb]) = (t[pb], t[pa]);
+        Console.WriteLine($"\n=== 2) Swap hamlesi: konum {pa} (müşteri {pair[0]}) ↔ konum {pb} (müşteri {pair[1]}) ===");
+        Console.WriteLine("Dizide sadece bu iki eleman yer değiştirdi; ayırıcılar yerinde kaldığı için iki müşteri araç değiştirdi.");
+        Console.WriteLine("İstasyon kutuları müşteriye bağlı olduğu için müşterilerle birlikte taşındı.");
+        PrintSolution(problem, t, new HashSet<int> { pa, pb });
+        double after = problem.Evaluate(t);
+        PrintEvaluation(problem, t);
+
+        double delta = after - before;
+        Console.WriteLine($"\n=== 3) SA'nın kararı: Δ = {after:F2} − {before:F2} = {delta:F2} ===");
+        if (delta < 0) Console.WriteLine("Δ < 0 → daha iyi → her zaman kabul.");
+        else
+            foreach (double temp in new[] { 1000.0, 100, 20, 5, 1 })
+                Console.WriteLine($"  T = {temp,6}: kabul olasılığı exp(−Δ/T) = {Math.Exp(-delta / temp):P2}");
+        break;
+    }
+
     default:
-        Console.WriteLine($"Bilinmeyen komut: {command} (run | experiment | tune | test)");
+        Console.WriteLine($"Bilinmeyen komut: {command} (run | experiment | tune | test | ornek)");
         break;
 }
 
@@ -206,6 +244,38 @@ void Summarize(EvrpProblem problem, SAResult r, HtmlReport.Verified v)
         Console.WriteLine($"  T = {rec.Temperature,10:F4}   kabul = {100 * rec.WorseAcceptanceRate,6:F2} %   mevcut = {rec.CurrentCost,9:F2}   en iyi = {rec.BestCost,9:F2}");
     foreach (var route in v.Routes)
         Console.WriteLine("  " + string.Join(" → ", route.Select(i => inst.IsCustomer(i) || i == inst.Depot ? i.ToString() : "S" + i)));
+}
+
+// Çözüm dizisini üç satır olarak yazar: konum, bilgisayardaki ham değer ve anlamı.
+void PrintSolution(EvrpProblem problem, int[] s, HashSet<int>? marked)
+{
+    int n = inst.NumCustomers, seqLen = problem.SeqLength;
+    string Meaning(int k) => k < seqLen
+        ? (s[k] >= n ? "|" : inst.Customers[s[k]].ToString())
+        : (s[k] == 0 ? "-" : "S" + inst.Stations[s[k] - 1]);
+    void Rows(int from, int to, string title)
+    {
+        Console.WriteLine(title);
+        Console.WriteLine("  konum : " + string.Join(" ", Enumerable.Range(from, to - from).Select(k => $"{k,3}")));
+        Console.WriteLine("  değer : " + string.Join(" ", Enumerable.Range(from, to - from).Select(k => $"{s[k],3}")));
+        Console.WriteLine("  anlamı: " + string.Join(" ", Enumerable.Range(from, to - from).Select(k => $"{Meaning(k),3}")));
+        if (marked != null)
+            Console.WriteLine("          " + string.Join(" ", Enumerable.Range(from, to - from).Select(k => marked.Contains(k) ? "^^^" : "   ")));
+    }
+    Rows(0, seqLen, $"SIRA (konum 0–{seqLen - 1}): değer 0–{n - 1} = müşteri (değer+1), değer {n}–{seqLen - 1} = araç ayırıcısı |");
+    Rows(seqLen, problem.Size, $"İSTASYON KUTULARI (konum {seqLen}–{problem.Size - 1}): konum {seqLen}+c = müşteri c+1'in kutusu; 0 = yok, 1–{inst.NumStations} = S{inst.Stations[0]}–S{inst.Stations[^1]}");
+    Console.WriteLine("Bu dizinin okunuşu (rotalar):");
+    int i = 1;
+    foreach (var route in problem.ToRoutes(s))
+        Console.WriteLine($"  Araç {i++}: " + string.Join(" → ", route.Select(v => inst.IsCustomer(v) || v == inst.Depot ? v.ToString() : "S" + v))
+                          + $"   (yük {route.Sum(v => inst.Demand[v])}/{inst.Capacity})");
+}
+
+void PrintEvaluation(EvrpProblem problem, int[] s)
+{
+    var m = problem.Measure(s);
+    Console.WriteLine($"Evaluate: mesafe {m.Distance:F2}, batarya açığı {m.BatteryDeficit:F2}, kapasite aşımı {m.CapacityExcess}");
+    Console.WriteLine($"  f = {m.Distance:F2} + {problem.Lambda} · ({m.BatteryDeficit:F2}/{inst.EnergyCapacity} + {m.CapacityExcess}/{inst.Capacity}) = {problem.Evaluate(s):F2}   ({(m.IsFeasible ? "uygun" : "UYGUNSUZ")})");
 }
 
 string Gap(double cost) => inst.UpperBound > 0

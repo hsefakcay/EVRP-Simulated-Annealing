@@ -18,6 +18,14 @@ section{background:var(--card);border:1px solid var(--line);border-radius:10px;p
 h2{margin:0 0 4px;font-size:21px}
 h2 .n{display:inline-block;background:var(--acc);color:#fff;border-radius:6px;padding:0 9px;margin-right:8px;font-size:16px}
 h3{margin:18px 0 6px;font-size:16.5px}
+.raw{border-collapse:collapse;font-family:ui-monospace,Menlo,monospace;font-size:12px;margin:6px 0}
+.raw td,.raw th{border:1px solid var(--line);padding:2px 4px;text-align:center;min-width:24px}
+.raw th{background:#f4f7fc;font-weight:600;color:var(--mut);text-align:left}
+.raw td.sp{background:#111;color:#fff;font-weight:700}
+.raw td.bx{color:#0b7d3b;font-weight:700}
+.raw td.hl{outline:3px solid #ffd54a;outline-offset:-2px}
+.wrapx{overflow-x:auto}
+.pick .c{cursor:pointer}
 .lead{color:var(--mut);margin:0 0 14px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}
 @media(max-width:900px){.grid2{grid-template-columns:1fr}}
@@ -125,6 +133,24 @@ img.fig{max-width:100%;border:1px solid var(--line);border-radius:8px;background
     </div>
   </div>
   <div id="bestRoutes" class="routes"></div>
+
+  <h3 style="margin-top:22px">Bilgisayardaki hâli: rotalar ayrı değil, TEK bir liste</h3>
+  <p>Yukarıdaki renkli rotalar sadece görüntü. SA'nın elinde tutup değiştirdiği çözüm aşağıdaki <b>45 sayılık tek <code>int[]</code> dizisi</b>. Ayırıcılar da dizinin birer elemanı (21, 22, 23): müşteri numaralarından büyük oldukları için değerlendirme onları "depoya dön, yeni araç başlasın" diye okuyor.</p>
+  <div class="wrapx"><table class="raw" id="rawSeq"></table></div>
+  <div class="wrapx"><table class="raw" id="rawBox"></table></div>
+  <p class="small">Sıra kısmında değer v (0–20) = müşteri v+1; 21–23 = ayırıcı. Kutu kısmında konum 24+c = müşteri c+1'in kutusu; 0 = boş, 1–8 = S22–S29. Değerlendirme diziyi soldan sağa bir kez okur: müşteriye git, kutusu doluysa istasyona uğra, ayırıcıya gelince depoya dön.</p>
+
+  <h3 style="margin-top:22px">Deneyin: farklı araçlardaki iki müşterinin yerini değiştirin (swap)</h3>
+  <p>Aşağıdaki listede iki müşteriye tıklayın. Swap hamlesi dizide sadece bu iki elemanı yer değiştirir. <b>Ayırıcılar yerinde kaldığı için müşteriler araç değiştirmiş olur</b>; ayrı bir "araç değiştir" işlemi gerekmez. Sonra yeni dizi aynı <code>Evaluate</code> ile değerlendirilir ve SA Metropolis kuralıyla karar verir.</p>
+  <div id="swPick" class="perm pick"></div>
+  <p class="legend">Seçilen: <b id="swSel"></b> · <button class="btn" id="swReset">13 ↔ 15'e dön</button></p>
+  <div class="grid2">
+    <div><h3>Önce</h3><div id="swMapA"></div></div>
+    <div><h3>Sonra</h3><div id="swMapB"></div></div>
+  </div>
+  <div class="wrapx"><table class="raw" id="swRaw"></table></div>
+  <div id="swRoutes" class="routes"></div>
+  <div id="swDec"></div>
 </section>
 
 <section id="maliyet">
@@ -412,6 +438,54 @@ function fLine(sol){ return `f = ${fmt(sol.dist)} + 1000 · ( ${fmt(sol.deficit)
 $('totDem').textContent=D.totalDemand.toLocaleString('tr-TR');
 $('bestPerm').innerHTML=permHTML(D.best); $('bestMap').innerHTML=mapSVG(D.best); $('bestRoutes').innerHTML=routesHTML(D.best);
 $('initPerm').innerHTML=permHTML(D.init); $('initMap').innerHTML=mapSVG(D.init); $('initRoutes').innerHTML=routesHTML(D.init); $('initF').innerHTML=fLine(D.init);
+
+// ---- Tek liste + swap demosu (C# EvrpProblem.Measure ile aynı hesap) ----
+function evalSol(seq, boxes){
+  const routes=[]; let cur=[0], load=0;
+  const close=()=>{ cur.push(0); let d=0; for(let k=1;k<cur.length;k++) d+=dist(cur[k-1],cur[k]); routes.push({nodes:cur, load, dist:d}); cur=[0]; load=0; };
+  seq.forEach(c=>{ if(c<0) close(); else { cur.push(c); load+=D.nodes[c].d; if(boxes[c]) cur.push(boxes[c]); } }); close();
+  const dsum=routes.reduce((a,r)=>a+r.dist,0), def=routes.reduce((a,r)=>a+routeDeficit(r.nodes),0), exc=routes.reduce((a,r)=>a+Math.max(0,r.load-D.C),0);
+  const f=dsum+D.lambda*(def/D.Q+exc/D.C);
+  return {seq, boxes, routes, dist:dsum, deficit:def, excess:exc, f, feasible:def<=1e-9&&exc===0};
+}
+function rawTables(sol, hlPos){
+  const nC=21; let sepNo=nC; const val=sol.seq.map(c=>c<0?sepNo++:c-1);
+  const pos=[...sol.seq.keys()];
+  let a='<tr><th>konum</th>'+pos.map(p=>`<td>${p}</td>`).join('')+'</tr>';
+  a+='<tr><th>değer</th>'+val.map((v,p)=>`<td class="${sol.seq[p]<0?'sp':''} ${hlPos&&hlPos.includes(p)?'hl':''}">${v}</td>`).join('')+'</tr>';
+  a+='<tr><th>anlamı</th>'+sol.seq.map((c,p)=>`<td class="${c<0?'sp':''} ${hlPos&&hlPos.includes(p)?'hl':''}">${c<0?'|':c}</td>`).join('')+'</tr>';
+  const st=D.nodes.filter(n=>n.t==='station').map(n=>n.id);
+  let b='<tr><th>konum</th>'+[...Array(nC).keys()].map(c=>`<td>${24+c}</td>`).join('')+'</tr>';
+  b+='<tr><th>değer</th>'+[...Array(nC).keys()].map(c=>{const s=sol.boxes[c+1]; return `<td class="${s?'bx':''}">${s?st.indexOf(s)+1:0}</td>`;}).join('')+'</tr>';
+  b+='<tr><th>kutusu (müşteri)</th>'+[...Array(nC).keys()].map(c=>{const s=sol.boxes[c+1]; return `<td class="${s?'bx':''}" title="müşteri ${c+1}">${s?'S'+s:'-'}</td>`;}).join('')+'</tr>';
+  b+='<tr><th>müşteri</th>'+[...Array(nC).keys()].map(c=>`<td>${c+1}</td>`).join('')+'</tr>';
+  return [a,b];
+}
+const [ra, rb] = rawTables(D.best); $('rawSeq').innerHTML=ra; $('rawBox').innerHTML=rb;
+
+let swSel=[13,15];
+function drawSwap(){
+  const A=evalSol(D.best.seq, D.best.boxes);
+  $('swPick').innerHTML=permHTML(D.best).replace(/<div class="c(?![^"]*sep)([^"]*)" style="([^"]*)">(\d+)/g,(m,cls,sty,c)=>`<div class="c${cls}${swSel.includes(+c)?' hl':''}" data-c="${c}" style="${sty}">${c}`);
+  $('swSel').textContent = swSel.length===2 ? `müşteri ${swSel[0]} ↔ müşteri ${swSel[1]}` : (swSel.length ? `müşteri ${swSel[0]} … ikinciyi seçin` : 'iki müşteri seçin');
+  document.querySelectorAll('#swPick .c[data-c]').forEach(el=>el.onclick=()=>{ const c=+el.dataset.c; swSel = swSel.length===2 ? [c] : (swSel[0]===c ? [] : [...swSel,c]); drawSwap(); });
+  if(swSel.length<2){ return; }
+  const pa=D.best.seq.indexOf(swSel[0]), pb=D.best.seq.indexOf(swSel[1]); const seq=[...D.best.seq]; [seq[pa],seq[pb]]=[seq[pb],seq[pa]];
+  const B=evalSol(seq, D.best.boxes); const hs=new Set(swSel);
+  $('swMapA').innerHTML=mapSVG(A,{hl:hs}); $('swMapB').innerHTML=mapSVG(B,{hl:hs});
+  $('swRaw').innerHTML=rawTables(B,[pa,pb])[0];
+  $('swRoutes').innerHTML='<p class="small" style="margin:8px 0 2px">Sonra (yeni dizinin okunuşu):</p>'+routesHTML(B);
+  const vA=vehOf(A);
+  const boxNote = swSel.filter(c=>D.best.boxes[c]).map(c=>`Müşteri ${c}'in kutusundaki S${D.best.boxes[c]} de onunla birlikte taşındı`).join('; ');
+  const dl=B.f-A.f;
+  let h=`<div class="decision ${dl<0?'acc':'rej'}">Dizide konum <b>${pa}</b> ↔ <b>${pb}</b> yer değiştirdi. ${vA[swSel[0]]!==vA[swSel[1]]?`Müşteri ${swSel[0]}: Araç ${vA[swSel[0]]+1} → Araç ${vA[swSel[1]]+1}; müşteri ${swSel[1]}: Araç ${vA[swSel[1]]+1} → Araç ${vA[swSel[0]]+1}.`:'İki müşteri aynı araçta; sadece ziyaret sırası değişti.'} ${boxNote?boxNote+'.':''}<br>`
+    +`Önce: ${fLine(A)}<br>Sonra: ${fLine(B)}<br><b>Δ = ${fmt(B.f)} − ${fmt(A.f)} = ${fmt(dl)}</b><br>`;
+  if(dl<0) h+='Δ < 0 → daha iyi → her zaman kabul.';
+  else h+='Δ ≥ 0 → Metropolis: kabul olasılığı e<sup>−Δ/T</sup> = '+[1000,100,20,5,1].map(T=>`T=${T}: <b>${(Math.exp(-dl/T)*100).toLocaleString('tr-TR',{maximumFractionDigits:2})}%</b>`).join(' · ')+'<br>Sıcakken bu kötü hamle kabul edilebilir (araştırma), soğukken reddedilir.';
+  $('swDec').innerHTML=h+'</div>';
+}
+$('swReset').onclick=()=>{ swSel=[13,15]; drawSwap(); };
+drawSwap();
 $('pT0').textContent=fmt(D.t0); $('pEps').textContent=fmt(D.eps,4); $('pL').textContent=D.L;
 
 // 7. örnek hamleler

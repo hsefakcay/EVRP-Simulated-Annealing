@@ -14,7 +14,7 @@
 | UB'ye ulaşan koşu | **9 / 20** |
 | Koşu süresi | ~0.1 sn, ~827 bin değerlendirme |
 
-![E-n22-k4 için bulunan en iyi çözüm](docs/img/en_iyi_rota.svg)
+<p align="center"><img src="docs/img/en_iyi_rota.svg" alt="E-n22-k4 için bulunan en iyi çözüm" width="260"></p>
 
 *E-n22-k4 en iyi çözümü (384.68): 4 araç. ■ depo, ○ müşteri, ▲ dolu = kullanılan şarj istasyonu, ▲ boş = kullanılmayan.*
 
@@ -145,8 +145,8 @@ Yarışmada her örnek **20 bağımsız koşu** (seed 1–20) ile çalıştırı
 TSP'de çözüm bir şehir sırasıydı. Burada çözüm tek bir `int[]` dizisi ve iki parçası var:
 
 ```
-sıra    : 16 19 21 14 | 9 7 5 2 1 10 | 12 15 18 20 17 | 13 11 4 3 6 8      ← 21 müşteri + 3 ayırıcı
-kutular : 1 → S29,  12 → S27,  3 → S25,  diğer müşteriler → boş             ← her müşteriye bir istasyon kutusu
+sıra    : 13 11 4 3 6 8 | 17 20 18 15 12 | 14 21 19 16 | 10 1 2 5 7 9      ← 21 müşteri + 3 ayırıcı
+kutular : 3 → S25,  15 → S27,  10 → S29,  diğer müşteriler → boş            ← her müşteriye bir istasyon kutusu
 ```
 
 | Parça | Anlamı | Kim değiştiriyor? |
@@ -161,6 +161,49 @@ kutular : 1 → S29,  12 → S27,  3 → S25,  diğer müşteriler → boş     
 - **Başlangıç çözümü** (TSP'deki `CreateARandomInitialTour`): müşteriler ve ayırıcılar rastgele karıştırılır, bütün kutular boş başlar.
 
 Kod: [`EvrpProblem.cs`](EvrpSolver/Problem/EvrpProblem.cs)
+
+### Bilgisayardaki hâli: tek bir liste
+
+Rotalar ekranda ayrı ayrı çiziliyor, ama SA'nın elindeki çözüm **tek bir `int[]` dizisi**. Rotaları birbirinden ayıran şey dizinin içindeki **ayırıcılar**. Ayırıcılar da sıradaki diğer elemanlar gibi birer sayı (21, 22, 23); müşterilerden ayırt edilmeleri için müşteri numaralarından büyükler.
+
+En iyi çözümün (SA'nın seed 1 koşusunda bulduğu) bilgisayardaki hâli (`dotnet run -c Release -- ornek E-n22-k4` çıktısı):
+
+```
+SIRA (konum 0–23): değer 0–20 = müşteri (değer+1), değer 21–23 = araç ayırıcısı |
+  konum :   0   1   2   3   4   5   6   7   8   9  10  11  12  13  14  15  16  17  18  19  20  21  22  23
+  değer :  12  10   3   2   5   7  21  16  19  17  14  11  22  13  20  18  15  23   9   0   1   4   6   8
+  anlamı:  13  11   4   3   6   8   |  17  20  18  15  12   |  14  21  19  16   |  10   1   2   5   7   9
+İSTASYON KUTULARI (konum 24–44): konum 24+c = müşteri c+1'in kutusu; 0 = yok, 1–8 = S22–S29
+  konum :  24  25  26  27  28  29  30  31  32  33  34  35  36  37  38  39  40  41  42  43  44
+  değer :   0   0   4   0   0   0   0   0   0   8   0   0   0   0   6   0   0   0   0   0   0
+  anlamı:   -   - S25   -   -   -   -   -   - S29   -   -   -   - S27   -   -   -   -   -   -
+```
+
+Değerlendirme bu diziyi soldan sağa bir kez okur: depodan çık, müşterileri sırayla ziyaret et, kutusu dolu bir müşteriden sonra o istasyona uğra, ayırıcıya gelince depoya dön ve sıradaki araçla devam et.
+
+### Örnek: farklı araçlardaki 13 ve 15'in yerini değiştirmek
+
+Müşteri 13 birinci araçta (konum 0), müşteri 15 ikinci araçta (konum 10). **Swap** hamlesi dizide sadece bu iki elemanı yer değiştirir. Ayırıcılar yerinde kaldığı için iki müşteri araç değiştirmiş olur; ayrı bir "araç değiştirme" işlemine gerek yok.
+
+```
+önce : [13] 11 4 3 6 8 | 17 20 18 [15] 12 | 14 21 19 16 | 10 1 2 5 7 9
+sonra: [15] 11 4 3 6 8 | 17 20 18 [13] 12 | 14 21 19 16 | 10 1 2 5 7 9
+```
+
+| | Araç 1 | Araç 2 | Mesafe | Batarya açığı | Kapasite aşımı | **f** |
+|---|---|---|---:|---:|---:|---:|
+| Önce | 0 → **13** → 11 → 4 → 3 → S25 → 6 → 8 → 0 (yük 5200) | 0 → 17 → 20 → 18 → **15** → S27 → 12 → 0 (5900) | 384.68 | 0 | 0 | **384.68** |
+| Sonra | 0 → **15** → S27 → 11 → 4 → 3 → S25 → 6 → 8 → 0 (4800) | 0 → 17 → 20 → 18 → **13** → 12 → 0 (**6300**) | 453.18 | 55.53 | 300 | **1093.93** |
+
+S27, müşteri 15'in kutusunda olduğu için 15 ile birlikte birinci araca taşındı. İkinci araç hem 6000'i aşıyor hem de istasyonsuz kaldığı için bataryası yetmiyor. f = 453.18 + 1000 · (55.53 / 94 + 300 / 6000) = 1093.93, yani **Δ = +709.25**. SA bu hamleyi Metropolis kuralıyla değerlendirir:
+
+| Sıcaklık T | 1000 | 100 | 20 | 5 |
+|---|---:|---:|---:|---:|
+| Kabul olasılığı e<sup>−Δ/T</sup> | %49.2 | %0.08 | ~0 | ~0 |
+
+Yani sıcakken bu kötü hamle yaklaşık yarı yarıya kabul edilebilir (araştırma), soğukken reddedilir.
+
+Başka iki müşteriyle denemek için: `dotnet run -c Release -- ornek E-n22-k4 --swap 13,15`
 
 ---
 
@@ -441,6 +484,11 @@ Tek SA koşusu. Her yeni en iyide, ders kodundaki `cout` gibi bir satır yazar v
 dotnet run -c Release -- run E-n22-k4 --op inversion --seed 1 --verbose
 ```
 
+Çözüm dizisini göster ve iki müşterinin yerini değiştirip değerlendir (derste canlı gösterim için):
+```bash
+dotnet run -c Release -- ornek E-n22-k4 --swap 13,15
+```
+
 Testler (değerlendirme fonksiyonu ↔ bağımsız kontrolcü):
 ```bash
 dotnet run -c Release -- test E-n22-k4
@@ -480,7 +528,7 @@ dotnet run -c Release -- tune E-n22-k4 --runs 20 --lambdas 100,300,1000,3000
 ```
 ├── evrp-benchmark-set/            WCCI-2020 EVRP benchmark örnekleri (.evrp)
 ├── EvrpSolver/                    C# konsol uygulaması
-│   ├── Program.cs                 komut satırı: run | experiment | tune | test
+│   ├── Program.cs                 komut satırı: run | experiment | tune | test | ornek
 │   ├── Metaheuristics/            ← PROBLEMDEN BAĞIMSIZ
 │   │   ├── IProblem.cs                SA'nın problemden gördüğü tek arayüz
 │   │   ├── SimulatedAnnealing.cs      SA motoru + T0 ölçümü
