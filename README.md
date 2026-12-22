@@ -1,3 +1,5 @@
+https://meet.google.com/qjx-kgkq-pbi
+
 # E-CVRP için Simulated Annealing (SA)
 
 **Elektrikli Kapasiteli Araç Rotalama Problemi (E-CVRP)** için C# ile yazılmış bir **Simulated Annealing (SA)** uygulaması.
