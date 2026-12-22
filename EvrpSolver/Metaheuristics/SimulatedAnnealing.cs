@@ -41,11 +41,7 @@ public sealed class SAResult
 ///
 /// Bu sınıf PROBLEMDEN BAĞIMSIZDIR: sadece IProblem (Size, CreateARandomInitialSolution, Evaluate)
 /// ve bir komşuluk operatörü görür. EVRP, istasyon, batarya gibi kavramlar burada YOKTUR.
-///
-/// Yapı, hocanın TSP_SA1/TSP.cpp içindeki FindTheBestTourUsingSAWithInversionOperatorV1 fonksiyonunun
-/// satır satır karşılığıdır (sağdaki yorumlar C++ karşılıkları). Bilinçli farklar:
-///   • Maliyet double (EVRP mesafeleri yuvarlanmıyor); hocada unsigned int.
-///   • Operatör parametre olarak geliyor; hocada her operatör için ayrı fonksiyon.
+///   • Operatör parametre olarak geliyor.
 ///   • "Optimuma ulaşınca dur" yok: EVRP'deki değer kanıtlanmış optimum değil, bilinen üst sınır (UB).
 ///   • Her sıcaklıkta kötü hamle kabul oranı kaydediliyor (algoritmanın SA gibi davrandığının kanıtı).
 /// </summary>
