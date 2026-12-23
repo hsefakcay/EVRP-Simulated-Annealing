@@ -48,7 +48,7 @@ public sealed class SAResult
 public static class SimulatedAnnealing
 {
     public static SAResult Run(IProblem problem, INeighborhoodOperator perturb,
-                               SAParameters p, int seed, bool verbose = false)
+                               SAParameters parameters, int seed, bool verbose = false)
     {
         // Aynı seed → aynı rastgele sayılar → aynı sonuç (deneyler tekrarlanabilir).
         var rng = new Random(seed);                                   // srand(seed)
@@ -74,16 +74,16 @@ public static class SimulatedAnnealing
         double initialCost = currentCost;
 
         var log = new List<TemperatureRecord>();
-        double temperature = p.InitialTemperature;
+        double temperature = parameters.InitialTemperature;
         int step = 0;
 
         // 2) DIŞ DÖNGÜ: sıcaklık donma noktasına (ε) inene kadar devam et.
-        while (temperature > p.Epsilon)                               // while (temperature > epsilon)
+        while (temperature > parameters.Epsilon)                      // while (temperature > epsilon)
         {
             int improving = 0, equal = 0, worse = 0, worseAccepted = 0;
 
             // 3) İÇ DÖNGÜ: her sıcaklıkta sabit sayıda (L) komşu dene → o sıcaklıkta "ısıl denge".
-            for (int i = 1; i <= p.IterationsPerTemperature; i++)     // for (i = 1; i <= numberOfIterationsPerTemperature; i++)
+            for (int i = 1; i <= parameters.IterationsPerTemperature; i++) // for (i = 1; i <= numberOfIterationsPerTemperature; i++)
             {
                 // 4) Komşu = mevcut çözümün kopyası + TEK küçük değişiklik (sıfırdan yeni çözüm DEĞİL).
                 Array.Copy(currentSolution, nextSolution, n);         // nextTour = currentTour
@@ -135,7 +135,7 @@ public static class SimulatedAnnealing
                                           currentCost, bestCost));
 
             // 7) GEOMETRİK SOĞUTMA: sıcaklığı α oranında düşür.
-            temperature *= p.Alpha;                                   // temperature *= alpha
+            temperature *= parameters.Alpha;                          // temperature *= alpha
         }
 
         return new SAResult
@@ -143,7 +143,7 @@ public static class SimulatedAnnealing
             BestSolution = bestSolution,
             BestCost = bestCost,
             InitialCost = initialCost,
-            Parameters = p,
+            Parameters = parameters,
             OperatorName = perturb.Name,
             Seed = seed,
             Log = log,

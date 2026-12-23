@@ -297,10 +297,10 @@ currentCost = bestCost = problem.Evaluate(currentSolution);
 Array.Copy(currentSolution, bestSolution, n);
 
 // 2) DIŞ DÖNGÜ: sıcaklık donma noktasına (ε) inene kadar devam et.
-while (temperature > p.Epsilon)
+while (temperature > parameters.Epsilon)
 {
     // 3) İÇ DÖNGÜ: her sıcaklıkta sabit sayıda (L) komşu dene → o sıcaklıkta "ısıl denge".
-    for (int i = 1; i <= p.IterationsPerTemperature; i++)
+    for (int i = 1; i <= parameters.IterationsPerTemperature; i++)
     {
         // 4) Komşu = mevcut çözümün kopyası + TEK küçük değişiklik (sıfırdan yeni çözüm DEĞİL).
         Array.Copy(currentSolution, nextSolution, n);
@@ -335,7 +335,7 @@ while (temperature > p.Epsilon)
         }
     }
     // 7) GEOMETRİK SOĞUTMA: sıcaklığı α oranında düşür.
-    temperature *= p.Alpha;
+    temperature *= parameters.Alpha;
 }
 ```
 
@@ -380,7 +380,26 @@ Ders örneği `TSP_SA1/TSP.cpp` içindeki `FindTheBestTourUsingSAWithInversionOp
 | Uygun çözüm bulan | 0/20 | 16/20 | 19/20 | **20/20** | 20/20 | 20/20 |
 | Ortalama (uygunlar) | — | 385.44 | 388.46 | **390.80** | 395.29 | 501.09 |
 
-λ küçükse SA uygunsuz ama kısa çözümlerde kalıyor; λ çok büyükse uygunluk "duvarları" aramayı zorlaştırıyor. Bu yüzden her koşuda uygun çözüm veren en küçük λ seçildi.
+#### Neden λ = 1000?
+
+λ bir formülden hesaplanmıyor; **deneyerek seçildi**. Ders kodundaki TSP'de λ yok, çünkü TSP'de ihlal edilecek kısıt yok ve maliyet sadece mesafe. Burada batarya ve kapasite kısıtları olduğu için ihlalin kaç birim mesafeye denk sayılacağını belirlemek gerekiyor.
+
+**Örnek:** en iyi çözümden S29 istasyonu çıkarılınca mesafe 384.68'den 382.96'ya iniyor, ama batarya açığı 40.25 oluyor (ihlal oranı 40.25 / 94 = 0.428):
+
+| λ | Ceza = λ · 0.428 | İstasyonsuz çözümün f değeri | İstasyonlu (uygun) çözümle karşılaştırma (f = 384.68) |
+|---:|---:|---:|---|
+| 1 | 0.43 | 383.39 | Kural dışı çözüm **daha ucuz** görünüyor |
+| 10 | 4.28 | 387.24 | Uygun çözüm az farkla ucuz |
+| 100 | 42.82 | 425.78 | Uygun çözüm ucuz |
+| **1000** | **428.20** | **811.16** | Uygun çözüm açık farkla ucuz |
+
+Bu tek bir ihlal; başka rotalarda kuralı çiğnemek daha çok yol kazandırabiliyor. Bu yüzden karar tek örneğe göre değil, yukarıdaki 20'şer koşuluk tabloya göre verildi:
+
+- **λ küçükse** ceza ucuz kalıyor ve SA kısa ama uygunsuz çözümlerde bitiriyor (λ ≤ 30: 0/20, λ = 100: 16/20, λ = 300: 19/20 uygun).
+- **λ çok büyükse** uygunsuz çözümlerin üzerinden geçmek zorlaşıyor ve sonuç kötüleşiyor (λ = 100 000: ortalama 501.09).
+- **λ = 1000**, denenen değerler içinde 20 koşunun hepsinde uygun çözüm veren **en küçük** değer.
+
+Bu ayar E-n22-k4 üzerinde yapıldı; başka bir örnekte `tune` komutuyla yeniden denenmeli.
 
 | L | 1 × 45 | 5 × 45 | **10 × 45** | 20 × 45 | 50 × 45 |
 |---|---:|---:|---:|---:|---:|

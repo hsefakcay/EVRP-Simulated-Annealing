@@ -63,70 +63,105 @@ public sealed class EvrpProblem : IProblem
             solution[i] = 0;
     }
 
-    /// <summary>Hocadaki EvaluateATour'un karşılığı: mesafe + ihlal cezası.</summary>
+    // ---------------------------------------------------------------------------------------------
+    // CEZA MEKANİZMASI iki adımdır:
+    //   1) Measure : diziyi yürür ve ÖLÇER  → mesafe, batarya açığı, kapasite aşımı (ceza eklemez)
+    //   2) Evaluate: bu üç sayıyı BİRLEŞTİRİR → f = mesafe + ceza   (cezanın eklendiği TEK yer)
+    // SA sadece Evaluate'in döndürdüğü f sayısını görür.
+    // ---------------------------------------------------------------------------------------------
+
+    /// <summary>Hocadaki EvaluateATour'un karşılığı: maliyet f = mesafe + ceza.</summary>
     public double Evaluate(int[] solution)
     {
         Evaluations++;
-        var m = Measure(solution);
-        return m.Distance + Lambda * (m.BatteryDeficit / Instance.EnergyCapacity + m.CapacityExcess / Instance.Capacity);
+        Breakdown m = Measure(solution);
+
+        // İhlalleri orana çevir: enerji ve yük farklı birimler, ancak oran olarak toplanabilirler.
+        double batteryRatio = m.BatteryDeficit / Instance.EnergyCapacity;    // 1.0 = bir tam batarya kadar açık
+        double capacityRatio = m.CapacityExcess / Instance.Capacity;         // 1.0 = bir tam araç kadar fazla yük
+
+        // λ, oranı mesafe birimine çevirir. İhlal yoksa penalty = 0 ve f = gerçek mesafe.
+        double penalty = Lambda * (batteryRatio + capacityRatio);
+        return m.Distance + penalty;
     }
 
-    /// <summary>Bir çözümün mesafesi ve ihlalleri, ayrı ayrı.</summary>
+    /// <summary>
+    /// Breakdown = "döküm": Measure'ın bulduğu üç sayıyı bir arada taşıyan küçük paket (C++'taki struct gibi).
+    /// Hesap yapmaz. Örnek: Distance = 382.96, BatteryDeficit = 40.25, CapacityExcess = 0.
+    /// </summary>
     public readonly record struct Breakdown(double Distance, double BatteryDeficit, double CapacityExcess)
     {
+        /// <summary>İki ihlal de 0 ise çözüm uygundur (1e-9: ondalık yuvarlama payı).</summary>
         public bool IsFeasible => BatteryDeficit <= 1e-9 && CapacityExcess <= 1e-9;
     }
 
-    /// <summary>Diziyi baştan sona yürür; mesafeyi, batarya açığını ve kapasite aşımını toplar.</summary>
+    /// <summary>
+    /// Diziyi soldan sağa bir kez yürür; mesafeyi ve kural ihlallerini toplar.
+    /// Hiçbir şeyi düzeltmez: batarya bitse de yük aşılsa da yola devam eder, sadece ihlalin miktarını yazar.
+    /// </summary>
     public Breakdown Measure(int[] solution)
     {
         var inst = Instance;
         double[,] dist = inst.Distance;
         double q = inst.EnergyCapacity, h = inst.EnergyConsumption;
-        int n = inst.NumCustomers;
 
+        // Bütün araçlar için biriken toplamlar (sonuçta dönecek üç sayı).
         double distance = 0, deficit = 0, excess = 0;
+
+        // Yoldaki aracın o anki durumu: depoda, bataryası dolu, henüz müşteriye uğramadı.
         int prev = inst.Depot;
         double battery = q;
         int load = 0;
 
-        // prev → to yayını yürü: mesafeyi ekle, bataryadan düş; 0'ın altına inen kısmı açık olarak say.
+        // Bulunulan noktadan (prev) "to" noktasına git.
         void Arc(int to)
         {
             double d = dist[prev, to];
             distance += d;
-            battery -= h * d;
-            if (battery < 0)
+            battery -= h * d;                             // d birim yol, h·d enerji harcar
+            if (battery < 0)                              // BATARYA İHLALİ: enerji bu yola yetmedi
             {
-                deficit += Math.Min(-battery, h * d);
-                battery = 0;
+                deficit += -battery;                      // eksik kalan enerjiyi açığa ekle
+                battery = 0;                              // sıfırla ki aynı eksik sonraki yolda tekrar sayılmasın
             }
             prev = to;
+        }
+
+        // Aracın turunu bitir: depoya dön, yükünü denetle.
+        void ReturnToDepot()
+        {
+            Arc(inst.Depot);
+            if (load > inst.Capacity)                     // KAPASİTE İHLALİ: araca sığandan fazla talep
+                excess += load - inst.Capacity;           // sadece aşan kısmı say
         }
 
         for (int k = 0; k < SeqLength; k++)
         {
             int v = solution[k];
-            if (v >= n)                                   // ayırıcı: araç depoya döner, sıradaki araç başlar
+
+            // Ayırıcı: bu araç biter; sıradaki araç boş sayaç ve tam şarjla başlar.
+            if (IsSeparator(v))
             {
-                Arc(inst.Depot);
-                excess += Math.Max(0, load - inst.Capacity);
+                ReturnToDepot();
                 load = 0;
                 battery = q;
                 continue;
             }
+
+            // Müşteri: git ve talebini aracın yüküne ekle.
             int customer = inst.Customers[v];
             Arc(customer);
             load += inst.Demand[customer];
+
+            // Müşterinin kutusu doluysa o istasyona uğra ve tam şarj ol.
             int box = solution[SeqLength + v];
-            if (box > 0)                                  // kutuda istasyon var: oraya uğra, tam şarj ol
+            if (box > 0)
             {
                 Arc(inst.Stations[box - 1]);
                 battery = q;
             }
         }
-        Arc(inst.Depot);                                  // son araç depoya döner
-        excess += Math.Max(0, load - inst.Capacity);
+        ReturnToDepot();                                  // son araçtan sonra ayırıcı yok, burada bitirilir
 
         return new Breakdown(distance, deficit, excess);
     }

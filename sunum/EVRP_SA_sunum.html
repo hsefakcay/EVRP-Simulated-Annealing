@@ -184,7 +184,7 @@ img.fig{max-width:100%;border:1px solid var(--line);border-radius:8px;background
   <h2><span class="n">5</span>SA kodu (EvrpSolver/Metaheuristics/SimulatedAnnealing.cs)</h2>
   <p class="lead">Dersteki <code>FindTheBestTourUsingSAWithInversionOperatorV1</code> fonksiyonunun satır satır karşılığı. Yeşil yorumlar adımları Türkçe açıklıyor, gri yorumlar C++ karşılıkları. Bu sınıfın içinde "EVRP", "istasyon" ya da "batarya" kelimesi geçmiyor.</p>
   <pre id="saCode">public static SAResult Run(IProblem problem, INeighborhoodOperator perturb,
-                           SAParameters p, int seed, bool verbose = false)
+                           SAParameters parameters, int seed, bool verbose = false)
 {
 <span class="c">    // Aynı seed → aynı rastgele sayılar → aynı sonuç (deneyler tekrarlanabilir).</span>
     var rng = new Random(seed);                                   <span class="cc">// srand(seed)</span>
@@ -210,16 +210,16 @@ img.fig{max-width:100%;border:1px solid var(--line);border-radius:8px;background
     double initialCost = currentCost;
 
     var log = new List&lt;TemperatureRecord&gt;();
-    double temperature = p.InitialTemperature;
+    double temperature = parameters.InitialTemperature;
     int step = 0;
 
 <span class="c">    // 2) DIŞ DÖNGÜ: sıcaklık donma noktasına (ε) inene kadar devam et.</span>
-    while (temperature &gt; p.Epsilon)                               <span class="cc">// while (temperature &gt; epsilon)</span>
+    while (temperature &gt; parameters.Epsilon)                      <span class="cc">// while (temperature &gt; epsilon)</span>
     {
         int improving = 0, equal = 0, worse = 0, worseAccepted = 0;
 
 <span class="c">        // 3) İÇ DÖNGÜ: her sıcaklıkta sabit sayıda (L) komşu dene → o sıcaklıkta &quot;ısıl denge&quot;.</span>
-        for (int i = 1; i &lt;= p.IterationsPerTemperature; i++)     <span class="cc">// for (i = 1; i &lt;= numberOfIterationsPerTemperature; i++)</span>
+        for (int i = 1; i &lt;= parameters.IterationsPerTemperature; i++) <span class="cc">// for (i = 1; i &lt;= numberOfIterationsPerTemperature; i++)</span>
         {
 <span class="c">            // 4) Komşu = mevcut çözümün kopyası + TEK küçük değişiklik (sıfırdan yeni çözüm DEĞİL).</span>
             Array.Copy(currentSolution, nextSolution, n);         <span class="cc">// nextTour = currentTour</span>
@@ -271,7 +271,7 @@ img.fig{max-width:100%;border:1px solid var(--line);border-radius:8px;background
                                       currentCost, bestCost));
 
 <span class="c">        // 7) GEOMETRİK SOĞUTMA: sıcaklığı α oranında düşür.</span>
-        temperature *= p.Alpha;                                   <span class="cc">// temperature *= alpha</span>
+        temperature *= parameters.Alpha;                          <span class="cc">// temperature *= alpha</span>
     }
 
     return new SAResult
@@ -279,7 +279,7 @@ img.fig{max-width:100%;border:1px solid var(--line);border-radius:8px;background
         BestSolution = bestSolution,
         BestCost = bestCost,
         InitialCost = initialCost,
-        Parameters = p,
+        Parameters = parameters,
         OperatorName = perturb.Name,
         Seed = seed,
         Log = log,
